@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.env*
+*.gguf
+*.safetensors
+*.pt
+*.log
+.venv/
+*.jsonl
+*.wav
+*.mp4
+.pytest_cache/

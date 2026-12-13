@@ -1,0 +1,4 @@
+interface:
+  display_name: "中文表达助手"
+  short_description: "让常规 API 助手调用本地中文 Writer，复核对话、小说和长文的语气与原意"
+  default_prompt: "用 $chinese-writer 帮我润色这段中文，保留原意和语气，删掉多余的铺垫和拔高。"
