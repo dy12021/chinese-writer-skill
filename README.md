@@ -6,7 +6,22 @@
 
 这是本地改稿版的一次实际输出。原稿开头还写了「夜幕降临，奖杯折射着梦想的光泽。站在梦想的光泽中，」。换了班名这件事本身就值得读，停在这里也可以。
 
-**本仓库按 MIT 许可发布 Skill、调用脚本和测试。** 没有模型时可以直接读 [SKILL.md](skills/chinese-writer/SKILL.md)，也可以在离线状态下生成提示交给自己的模型。要调用实验里的四个 Q4，需要另行部署兼容的 Writer 服务。仓库不分发推理后端、权重或语料。只下载仓库无法复现实验里的推理结果。
+**本仓库按 MIT 许可发布 Skill、调用脚本和测试。** 没有模型时可以直接读 [SKILL.md](skills/chinese-writer/SKILL.md)，也可以在离线状态下生成提示交给自己的模型。单独运行模型可按下表选择一个版本。
+
+## 四个中文写手模型
+
+每个文件约 5.68 GB，是合并后的 Qwen3.5-9B Base 文本权重，量化格式为 Q4_K_M。两个平台提供相同文件，任选一处下载。权重采用 Apache-2.0 许可。
+
+| 版本 | 适合的任务 | 魔搭社区 | Hugging Face |
+| --- | --- | --- | --- |
+| Dialogue | 接一句人物对白 | [下载 GGUF](https://modelscope.cn/models/dy12021/Qwen3.5-9B-Writer-Dialogue-Q4_K_M-GGUF/resolve/master/Qwen3.5-9B-Writer-Dialogue-Q4_K_M.gguf) · [用法](https://modelscope.cn/models/dy12021/Qwen3.5-9B-Writer-Dialogue-Q4_K_M-GGUF) | [下载 GGUF](https://huggingface.co/dy12021/Qwen3.5-9B-Writer-Dialogue-Q4_K_M-GGUF/resolve/main/Qwen3.5-9B-Writer-Dialogue-Q4_K_M.gguf) · [用法](https://huggingface.co/dy12021/Qwen3.5-9B-Writer-Dialogue-Q4_K_M-GGUF) |
+| Social | 回复评论或群聊 | [下载 GGUF](https://modelscope.cn/models/dy12021/Qwen3.5-9B-Writer-Social-Q4_K_M-GGUF/resolve/master/Qwen3.5-9B-Writer-Social-Q4_K_M.gguf) · [用法](https://modelscope.cn/models/dy12021/Qwen3.5-9B-Writer-Social-Q4_K_M-GGUF) | [下载 GGUF](https://huggingface.co/dy12021/Qwen3.5-9B-Writer-Social-Q4_K_M-GGUF/resolve/main/Qwen3.5-9B-Writer-Social-Q4_K_M.gguf) · [用法](https://huggingface.co/dy12021/Qwen3.5-9B-Writer-Social-Q4_K_M-GGUF) |
+| Author | 按题创作与续写 | [下载 GGUF](https://modelscope.cn/models/dy12021/Qwen3.5-9B-Writer-Author-Q4_K_M-GGUF/resolve/master/Qwen3.5-9B-Writer-Author-Q4_K_M.gguf) · [用法](https://modelscope.cn/models/dy12021/Qwen3.5-9B-Writer-Author-Q4_K_M-GGUF) | [下载 GGUF](https://huggingface.co/dy12021/Qwen3.5-9B-Writer-Author-Q4_K_M-GGUF/resolve/main/Qwen3.5-9B-Writer-Author-Q4_K_M.gguf) · [用法](https://huggingface.co/dy12021/Qwen3.5-9B-Writer-Author-Q4_K_M-GGUF) |
+| Revision | 整篇改稿 | [下载 GGUF](https://modelscope.cn/models/dy12021/Qwen3.5-9B-Writer-Revision-Q4_K_M-GGUF/resolve/master/Qwen3.5-9B-Writer-Revision-Q4_K_M.gguf) · [用法](https://modelscope.cn/models/dy12021/Qwen3.5-9B-Writer-Revision-Q4_K_M-GGUF) | [下载 GGUF](https://huggingface.co/dy12021/Qwen3.5-9B-Writer-Revision-Q4_K_M-GGUF/resolve/main/Qwen3.5-9B-Writer-Revision-Q4_K_M.gguf) · [用法](https://huggingface.co/dy12021/Qwen3.5-9B-Writer-Revision-Q4_K_M-GGUF) |
+
+**直接试用**　从对应模型页再下载 `request.json`，按该页示例启动 llama.cpp，向 `/v1/chat/completions` 发送请求。每份模型卡都给出了实测输出、局限和 SHA-256。可用 `Get-FileHash 文件名.gguf` 校验下载。
+
+**接入 Skill**　四个 GGUF 可独立推理。下文的 Skill 客户端还需要兼容 `/v1/express` 的 Writer 服务。单独启动 llama-server 不包含路由、候选筛选和原意保护。此仓库不分发服务端或训练语料。
 
 ## 两分钟试用
 
