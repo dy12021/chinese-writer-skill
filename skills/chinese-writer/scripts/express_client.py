@@ -208,6 +208,28 @@ def eligible(text):
     return False
 
 
+def _protected_terms(keep, *, draft=None):
+    """Validate host-owned literal constraints before exposing text to a backend."""
+    if (not isinstance(keep, (list, tuple)) or
+            any(not isinstance(term, str) or not term.strip() for term in keep)):
+        raise ValueError("Expected non-empty protected strings")
+    if draft is not None and any(term not in draft for term in keep):
+        raise ValueError("Draft omitted a protected span")
+    return list(keep)
+
+
+def _edit_decision(answer, draft, keep):
+    """Trust a compatible local service only as a source of candidate edits."""
+    status, candidate = answer.get("status"), answer.get("text")
+    if status == "edited":
+        if not eligible(candidate) or any(candidate.count(term) != draft.count(term) for term in keep):
+            return dict(status="fallback", text=draft, reason="invalid_edit")
+        return answer
+    if status in ("fallback", "unchanged", "bypass") and candidate == draft:
+        return answer
+    return dict(status="fallback", text=draft, reason="unexpected_edit_decision")
+
+
 def _visible(response):
     """Find one unannotated final text block. Never extract from tools or thoughts."""
     if not isinstance(response,dict) or response.get("error") or response.get("incomplete_details"):
@@ -267,6 +289,15 @@ class ExpressClient:
 
     def express(self, **kwargs):
         """Return the full decision. status=silent means deliberately send nothing."""
+        mode = kwargs.get("mode")
+        keep = []
+        if mode == "edit":
+            draft = kwargs.get("draft")
+            if not isinstance(draft, str) or not draft.strip():
+                raise ValueError("Supply a complete draft")
+            keep = _protected_terms(kwargs.get("keep", ()), draft=draft)
+        elif mode in ("reply", "write"):
+            keep = _protected_terms(kwargs.get("keep", ()))
         body=json.dumps(kwargs,ensure_ascii=False,allow_nan=False).encode("utf-8")
         if len(body)>768*1024:
             raise ValueError("Oversize expression request")
@@ -286,6 +317,11 @@ class ExpressClient:
             raise Unavailable("local_service_unavailable") from None
         if not isinstance(answer,dict) or not isinstance(answer.get("text"),str):
             raise Unavailable("malformed_local_response")
+        if mode == "edit":
+            return _edit_decision(answer, draft, keep)
+        if mode in ("reply", "write") and answer.get("status") in ("ok", "direct", "edited"):
+            if any(term not in answer["text"] for term in keep):
+                return dict(status="invalid", text="", reason="requested_term_missing")
         return answer
 
     def execute(self,call,*,allowed=MODES,**host):
@@ -316,21 +352,20 @@ class ExpressClient:
             return response,dict(status="bypass",reason="not_a_visible_text_answer")
         container,key=slot
         draft=container[key]
-        keep=list(keep)
+        try:
+            keep = _protected_terms(keep, draft=draft)
+        except ValueError:
+            return response,dict(status="fallback",reason="invalid_protected_spans")
         if "output_text" in result and result["output_text"]!=draft:
             return response,dict(status="bypass",reason="multiple_text_representations")
         try:
             report=self.express(mode="edit",draft=draft,intent=intent,scene=scene,keep=keep,**host)
         except (Unavailable,ValueError):
             return response,dict(status="fallback",reason="expression_failed")
+        report = _edit_decision(report, draft, keep)
         if report.get("status")=="edited":
-            if (not eligible(report.get("text")) or any(not isinstance(k,str) or not k or
-                    report["text"].count(k)!=draft.count(k) or k not in draft for k in keep)):
-                return response,dict(status="fallback",reason="invalid_edit")
             container[key]=report["text"]
             if "output_text" in result:
                 result["output_text"]=report["text"]
             return result,report
-        if report.get("status") not in ("fallback","unchanged","bypass"):
-            return response,dict(status="fallback",reason="unexpected_decision")
         return response,report

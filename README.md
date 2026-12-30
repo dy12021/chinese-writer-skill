@@ -60,7 +60,7 @@ Copy-Item -LiteralPath './skills/chinese-writer' -Destination $dst -Recurse
 
 1. 宿主准备好场景、用户任务和需要的对话历史。调用 `prepare` 生成系统指令、任务和工具定义。默认只开放改稿。
 2. 上游直接作答时复核原文。返回工具请求时，宿主只接收一次完整调用，把它和自己保存的上下文交给 `dispatch`。
-3. 核对主语、条件、否定、时间、承诺和上下句指代。工具只提建议，不发送消息或更改原始记录。
+3. 核对主语、条件、否定、时间、承诺和上下句指代。工具只提建议，不发送消息或更改原始记录。 对于 `keep` 指定的姓名、日期等逐字片段，客户端会在提交前校验原稿，编辑结束后复核片段字面出现次数，失败即保留原稿。
 
 ```powershell
 '{"scene":"工作","request":"周四才确认。附件先别发。"}' | python $cli prepare --protocol chat --allow edit
